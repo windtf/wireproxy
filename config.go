@@ -92,8 +92,8 @@ type Configuration struct {
 }
 
 func parseString(section *ini.Section, keyName string) (string, error) {
-	key := section.Key(strings.ToLower(keyName))
-	if key == nil {
+	key, err := section.GetKey(keyName)
+	if err != nil {
 		return "", errors.New(keyName + " should not be empty")
 	}
 	value := key.String()

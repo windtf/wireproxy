@@ -124,3 +124,18 @@ InactivityTimeout = -1`
 		t.Fatal("expected negative InactivityTimeout to be rejected")
 	}
 }
+
+func TestMissingRequiredKeyIsRejected(t *testing.T) {
+	const config = `
+[TCPClientTunnel]
+BindAddress = 127.0.0.1:25565`
+
+	iniData, err := loadIniConfig(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := parseTCPClientTunnelConfig(iniData.Section("TCPClientTunnel")); err == nil {
+		t.Fatal("expected missing Target to be rejected")
+	}
+}
