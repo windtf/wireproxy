@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 )
 
@@ -97,5 +98,32 @@ func TestHTTPServerServeFailureClosesConn(t *testing.T) {
 	_, err = clientConn.Read(buf)
 	if err != io.EOF {
 		t.Fatalf("expected EOF when server closes connection, got %v", err)
+	}
+}
+
+func TestHTTPServerDialsIPv6HostWithDefaultPort(t *testing.T) {
+	var dialed []string
+	server := &HTTPServer{
+		dial: func(network, address string) (net.Conn, error) {
+			dialed = append(dialed, address)
+			return nil, io.ErrUnexpectedEOF
+		},
+	}
+
+	connectReq, err := http.ReadRequest(bufio.NewReader(strings.NewReader("CONNECT [2001:db8::1] HTTP/1.1\r\nHost: [2001:db8::1]\r\n\r\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = server.handleConn(connectReq, nil)
+
+	getReq, err := http.NewRequest(http.MethodGet, "http://[2001:db8::1]/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = server.handle(getReq)
+
+	want := []string{"[2001:db8::1]:443", "[2001:db8::1]:80"}
+	if len(dialed) != 2 || dialed[0] != want[0] || dialed[1] != want[1] {
+		t.Fatalf("dialed %q, want %q", dialed, want)
 	}
 }
