@@ -99,3 +99,20 @@ func TestHTTPServerServeFailureClosesConn(t *testing.T) {
 		t.Fatalf("expected EOF when server closes connection, got %v", err)
 	}
 }
+
+func TestHTTPServerAuthSchemeIsCaseInsensitive(t *testing.T) {
+	server := &HTTPServer{
+		auth:         CredentialValidator{"u", "p"},
+		authRequired: true,
+	}
+
+	req, err := http.NewRequest(http.MethodGet, "http://example.com/", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Header.Set(proxyAuthHeaderKey, "basic dTpw")
+
+	if code, err := server.authenticate(req); err != nil {
+		t.Fatalf("expected lowercase basic scheme to be accepted, got %d: %v", code, err)
+	}
+}

@@ -35,7 +35,10 @@ func (s *HTTPServer) authenticate(req *http.Request) (int, error) {
 		return http.StatusProxyAuthRequired, fmt.Errorf("%s", http.StatusText(http.StatusProxyAuthRequired))
 	}
 
-	enc := strings.TrimPrefix(auth, "Basic ")
+	enc := auth
+	if scheme, rest, ok := strings.Cut(auth, " "); ok && strings.EqualFold(scheme, "Basic") {
+		enc = rest
+	}
 	str, err := base64.StdEncoding.DecodeString(enc)
 	if err != nil {
 		return http.StatusNotAcceptable, fmt.Errorf("decode username and password failed: %w", err)
