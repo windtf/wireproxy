@@ -336,6 +336,7 @@ func ParsePeers(cfg *ini.File, peers *[]PeerConfig) error {
 		return errors.New("at least one [Peer] is expected")
 	}
 
+	seenPublicKeys := make(map[string]struct{}, len(sections))
 	for _, section := range sections {
 		peer := PeerConfig{
 			PreSharedKey: "0000000000000000000000000000000000000000000000000000000000000000",
@@ -346,6 +347,10 @@ func ParsePeers(cfg *ini.File, peers *[]PeerConfig) error {
 		if err != nil {
 			return err
 		}
+		if _, ok := seenPublicKeys[decoded]; ok {
+			return errors.New("duplicate peer PublicKey: " + decoded)
+		}
+		seenPublicKeys[decoded] = struct{}{}
 		peer.PublicKey = decoded
 
 		if sectionKey, err := section.GetKey("PreSharedKey"); err == nil {
