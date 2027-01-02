@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"strconv"
 	"syscall"
 
@@ -24,9 +25,15 @@ import (
 const daemonProcess = "daemon-process"
 
 // default paths for wireproxy config file
-var default_config_paths = []string{
-	"/etc/wireproxy/wireproxy.conf",
-	os.Getenv("HOME") + "/.config/wireproxy.conf",
+var default_config_paths = defaultConfigPaths()
+
+func defaultConfigPaths() []string {
+	paths := []string{"/etc/wireproxy/wireproxy.conf"}
+	home, err := os.UserHomeDir()
+	if err == nil {
+		paths = append(paths, filepath.Join(home, ".config", "wireproxy.conf"))
+	}
+	return paths
 }
 
 var version = "1.0.8-dev"
